@@ -33,7 +33,7 @@ Esquemas de BD: `Security`, `HumanResources`, `LeaveManagement`, `Documents`, `P
 | Planilla: configuración | 🟡 | ❌ | Solo lectura (ver abajo) |
 | Planilla: operaciones | ✅ | ✅ | Horas extra, incapacidades y horarios en `/payroll/operations`; asistencia solo por API |
 | Planilla: cálculo mensual y aguinaldo | ✅ | ✅ | Crear, calcular, recalcular y cerrar; desglose por empleado |
-| Administración de usuarios | ❌ | ❌ | `security/users` es una pantalla provisional |
+| Administración de usuarios | ✅ | ✅ | Solo administradores; contraseña temporal y cambio obligatorio en el primer ingreso (ver abajo) |
 | Formularios | ❌ | ❌ | `forms` es una pantalla provisional |
 | Chat interno | ❌ | ❌ | `chat` es una pantalla provisional |
 | Dashboard | — | 🟡 | Revisar si muestra datos reales |
@@ -102,7 +102,14 @@ Pendiente de planilla:
    - [x] Pantallas de lista, detalle y desglose por empleado (probadas el 25 nov contra la base local)
    - [x] Pantallas de horas extra, incapacidades y horarios (26 nov, probadas con la planilla de diciembre 2026)
    - [ ] Boletas de pago (ver "Pendiente de planilla")
-4. **Administración de usuarios**: listar, crear, asignar roles y desactivar
+4. **Administración de usuarios** (27 nov, probada de punta a punta)
+   - [x] No hay registro público: solo SuperAdministrator y Administrador de RRHH crean cuentas en `/security/users` (`api/security/users`, política `UserAdministration`)
+   - [x] El Administrador de RRHH solo maneja cuentas regulares (Personal de RRHH y Empleado); nadie cambia su propia cuenta desde ahí (`Security.AuthorizeUserAdministrationActor`)
+   - [x] Contraseña temporal generada por el servidor (16 caracteres, cumple la política), mostrada una sola vez, solo se guarda el hash, vence en 72 h
+   - [x] Cambiar rol, desactivar y restablecer contraseña suben `TokenVersion` y revocan refresh tokens: las sesiones terminan al instante
+   - [x] El login pide crear una contraseña propia al entrar con la temporal y luego inicia sesión
+   - [ ] Ocultar en el menú lateral las opciones que el rol no puede usar (hoy la página muestra el aviso y la API responde 403)
+   - [ ] Desbloqueo explícito de cuentas bloqueadas por intentos fallidos (hoy se logra reactivando o restableciendo la contraseña)
 5. **Opcionales**: formularios, chat y dashboard con métricas reales
 
 ## Historial (ramas y PRs)

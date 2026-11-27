@@ -43,6 +43,25 @@ export function logout() {
   })
 }
 
+/**
+ * Replaces a temporary password. Authenticated with the short-lived
+ * password-change token returned by login, not with an access token.
+ */
+export function changeTemporaryPassword({
+  passwordChangeToken,
+  newPassword,
+  confirmNewPassword,
+}) {
+  return apiRequest('/api/auth/change-temporary-password', {
+    method: 'POST',
+    accessToken: passwordChangeToken,
+    body: {
+      newPassword,
+      confirmNewPassword,
+    },
+  })
+}
+
 export function getCurrentUser({ accessToken, signal }) {
   return apiRequest('/api/auth/me', {
     accessToken,

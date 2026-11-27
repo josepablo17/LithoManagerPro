@@ -71,6 +71,10 @@ public static class DependencyInjection
             PayrollRunRepository>();
 
         services.AddScoped<
+            IUserAdministrationRepository,
+            UserAdministrationRepository>();
+
+        services.AddScoped<
             IDocumentRepository,
             DocumentRepository>();
 
