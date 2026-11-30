@@ -100,6 +100,14 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Browsers must honor the declared Content-Type instead of guessing it
+// ("MIME sniffing"), so a downloaded file is never executed as HTML/JS.
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return next(context);
+});
+
 app.UseCors(FrontendCorsPolicy);
 
 app.UseAuthentication();

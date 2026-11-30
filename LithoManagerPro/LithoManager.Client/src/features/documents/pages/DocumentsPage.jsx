@@ -33,6 +33,18 @@ import {
 } from '../services/documentService.js'
 import documentStyles from './DocumentsPage.module.css'
 
+// Same allow-list and size limit as the API (DocumentFileInspector and
+// DocumentStorageOptions).
+const allowedFileExtensions = ['.pdf', '.jpg', '.jpeg', '.png', '.docx']
+const allowedFileAccept = [
+  ...allowedFileExtensions,
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+].join(',')
+const maximumFileSizeMegabytes = 25
+
 const emptyForm = {
   employeeId: '',
   documentTypeId: '',
@@ -927,9 +939,12 @@ function DocumentModal({
           </Button>
         </div>
 
+        {/* noValidate: validateDocumentForm covers every field and shows
+            the messages in Spanish (including the file allow-list). */}
         <form
           className={documentStyles.form}
           onSubmit={onSubmit}
+          noValidate
         >
           {submitError ? (
             <Alert variant="error">{submitError}</Alert>
@@ -1261,12 +1276,17 @@ function FileField({ file, error, onChange }) {
             : documentStyles.fileInput
         }
         type="file"
+        accept={allowedFileAccept}
         aria-invalid={Boolean(error)}
+        aria-describedby="document-file-help"
         onChange={onChange}
         required
       />
       <div className={documentStyles.fieldFooter}>
-        <span>{file?.name ?? 'Sin archivo seleccionado'}</span>
+        <span id="document-file-help">
+          {file?.name
+            ?? `PDF, JPG, PNG o Word (DOCX), hasta ${maximumFileSizeMegabytes} MB`}
+        </span>
         {error ? (
           <span className={documentStyles.errorText}>{error}</span>
         ) : null}
@@ -1310,12 +1330,45 @@ function validateDocumentForm(values, mode) {
 
   if (mode === 'create' && !values.file) {
     errors.file = 'El archivo es requerido.'
+  } else if (mode === 'create') {
+    const fileError = validateDocumentFile(values.file)
+
+    if (fileError) {
+      errors.file = fileError
+    }
   }
 
   return errors
 }
 
+// A first filter for a quick answer. The API is the real check: it reads
+// the file's signature, which the browser cannot be trusted with.
+function validateDocumentFile(file) {
+  const dotIndex = file.name.lastIndexOf('.')
+  const extension = dotIndex >= 0
+    ? file.name.slice(dotIndex).toLowerCase()
+    : ''
+
+  if (!allowedFileExtensions.includes(extension)) {
+    return 'Solo se aceptan archivos PDF, JPG, PNG o Word (DOCX).'
+  }
+
+  if (file.size === 0) {
+    return 'El archivo está vacío.'
+  }
+
+  if (file.size > maximumFileSizeMegabytes * 1024 * 1024) {
+    return `El archivo supera ${maximumFileSizeMegabytes} MB.`
+  }
+
+  return null
+}
+
 function getDocumentActionMessage(error) {
+  if (error?.errorCode === 'unsupported_file_type') {
+    return 'El archivo no es un PDF, JPG, PNG o Word (DOCX) válido: su contenido no corresponde a la extensión.'
+  }
+
   if (isStaleDocumentError(error)) {
     return 'El documento ya fue actualizado en otra sesión. Actualizamos la lista para mostrar el estado actual.'
   }

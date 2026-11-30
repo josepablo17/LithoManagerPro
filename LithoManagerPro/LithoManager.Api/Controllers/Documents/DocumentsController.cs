@@ -536,9 +536,17 @@ public sealed class DocumentsController : ControllerBase
                         correlationId));
         }
 
+        // Documents uploaded before the allow-list may carry any declared
+        // type (even text/html); serve those as plain binary downloads.
+        string contentType =
+            DocumentFileInspector.AllowedContentTypes.Contains(
+                context.ContentType)
+                ? context.ContentType
+                : "application/octet-stream";
+
         return File(
             content,
-            context.ContentType,
+            contentType,
             context.OriginalFileName);
     }
 
@@ -602,17 +610,35 @@ public sealed class DocumentsController : ControllerBase
         }
 
         EmployeeDocumentStorageResult storageResult;
+        string detectedContentType;
 
         try
         {
             await using Stream fileContent =
                 request.File.OpenReadStream();
 
+            // Never trust the browser's Content-Type or the extension
+            // alone: the file's own signature must match an allowed type
+            // before anything is written to storage.
+            DocumentFileInspection inspection =
+                DocumentFileInspector.Inspect(
+                    fileContent,
+                    request.File.FileName);
+
+            if (!inspection.IsAllowed)
+            {
+                return this.CreateDocumentFailureResponse(
+                    DocumentErrorCode.UnsupportedFileType,
+                    correlationId);
+            }
+
+            detectedContentType = inspection.ContentType!;
+
             storageResult =
                 await _employeeDocumentStorage.SaveAsync(
                     fileContent,
                     request.File.FileName,
-                    request.File.ContentType,
+                    detectedContentType,
                     cancellationToken);
         }
         catch (InvalidOperationException)
@@ -649,10 +675,7 @@ public sealed class DocumentsController : ControllerBase
                     StorageKey:
                         storageResult.StorageKey,
                     ContentType:
-                        string.IsNullOrWhiteSpace(
-                            request.File.ContentType)
-                            ? "application/octet-stream"
-                            : request.File.ContentType,
+                        detectedContentType,
                     FileSizeBytes:
                         storageResult.FileSizeBytes,
                     FileHash:

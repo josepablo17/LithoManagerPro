@@ -80,14 +80,18 @@ public sealed class DocumentEndpointsTests
                 await LoginAndGetAccessTokenAsync();
 
             byte[] fileContent =
-                Encoding.UTF8.GetBytes(
-                    "LithoManager API document test.");
+                Encoding.ASCII.GetBytes(
+                    "%PDF-1.7\nLithoManager API document test.\n%%EOF");
 
+            // The browser-declared type is ignored: the API stores the type
+            // detected from the file signature.
             using MultipartFormDataContent multipart =
                 CreateCreateDocumentMultipart(
                     employeeId,
                     documentType.DocumentTypeId,
-                    fileContent);
+                    fileContent,
+                    "contract.pdf",
+                    "application/octet-stream");
 
             using HttpRequestMessage request =
                 new(
@@ -129,8 +133,11 @@ public sealed class DocumentEndpointsTests
                 "Employment contract",
                 document.Title);
             Assert.Equal(
-                "contract.txt",
+                "contract.pdf",
                 document.OriginalFileName);
+            Assert.Equal(
+                "application/pdf",
+                document.ContentType);
             Assert.Equal(
                 fileContent.Length,
                 document.FileSizeBytes);
@@ -154,6 +161,14 @@ public sealed class DocumentEndpointsTests
             Assert.Equal(
                 HttpStatusCode.OK,
                 downloadResponse.StatusCode);
+            Assert.Equal(
+                "application/pdf",
+                downloadResponse.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(
+                "nosniff",
+                Assert.Single(
+                    downloadResponse.Headers.GetValues(
+                        "X-Content-Type-Options")));
 
             byte[] downloaded =
                 await downloadResponse.Content
@@ -187,11 +202,92 @@ public sealed class DocumentEndpointsTests
         }
     }
 
+    [Fact]
+    public async Task CreateDocument_WhenContentDoesNotMatchExtension_ReturnsUnsupportedMediaTypeAndStoresNothing()
+    {
+        // Arrange
+        string departmentCode =
+            CreateDepartmentCode();
+
+        string identificationNumber =
+            CreateIdentificationNumber();
+
+        Guid correlationId =
+            Guid.NewGuid();
+
+        await CleanupAsync(
+            departmentCode,
+            identificationNumber);
+
+        try
+        {
+            int employeeId =
+                await CreateEmployeeAsync(
+                    departmentCode,
+                    identificationNumber);
+
+            DocumentTypeData documentType =
+                await GetEmploymentContractTypeAsync();
+
+            string accessToken =
+                await LoginAndGetAccessTokenAsync();
+
+            // An HTML page renamed to .pdf and declared as a PDF.
+            using MultipartFormDataContent multipart =
+                CreateCreateDocumentMultipart(
+                    employeeId,
+                    documentType.DocumentTypeId,
+                    Encoding.UTF8.GetBytes(
+                        "<html><script>alert(1)</script></html>"),
+                    "contract.pdf",
+                    "application/pdf");
+
+            using HttpRequestMessage request =
+                CreateAuthorizedRequest(
+                    HttpMethod.Post,
+                    "/api/documents",
+                    accessToken,
+                    correlationId);
+
+            request.Content = multipart;
+
+            // Act
+            HttpResponseMessage response =
+                await _client.SendAsync(request);
+
+            // Assert
+            Assert.Equal(
+                HttpStatusCode.UnsupportedMediaType,
+                response.StatusCode);
+
+            string body =
+                await response.Content.ReadAsStringAsync();
+
+            Assert.Contains(
+                "unsupported_file_type",
+                body);
+
+            // Nothing was stored, so nothing was audited.
+            Assert.Null(
+                await _databaseFixture
+                    .GetAuditLogByCorrelationIdAsync(
+                        correlationId));
+        }
+        finally
+        {
+            await CleanupAsync(
+                departmentCode,
+                identificationNumber);
+        }
+    }
+
     private static MultipartFormDataContent
         CreateCreateDocumentMultipart(
             int employeeId,
             int documentTypeId,
-            byte[] fileContent)
+            byte[] fileContent,
+            string fileName,
+            string declaredContentType)
     {
         MultipartFormDataContent multipart =
             new();
@@ -224,12 +320,12 @@ public sealed class DocumentEndpointsTests
             new(fileContent);
 
         fileContentPart.Headers.ContentType =
-            new MediaTypeHeaderValue("text/plain");
+            new MediaTypeHeaderValue(declaredContentType);
 
         multipart.Add(
             fileContentPart,
             "File",
-            "contract.txt");
+            fileName);
 
         return multipart;
     }

@@ -100,6 +100,9 @@ internal static class DocumentValidation
             && IsValidRequiredText(
                 contentType,
                 MaximumContentTypeLength)
+            // Defense in depth: the API already inspected the file, but the
+            // service never accepts a type outside the allow-list.
+            && DocumentFileInspector.AllowedContentTypes.Contains(contentType!)
             && fileSizeBytes is > 0
             && fileHash is { Length: Sha256HashLength }
             && IsValidDocumentDates(

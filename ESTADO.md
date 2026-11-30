@@ -29,7 +29,7 @@ Esquemas de BD: `Security`, `HumanResources`, `LeaveManagement`, `Documents`, `P
 | Empleados | ✅ | ✅ | CRUD completo |
 | Solicitudes de vacaciones y permisos | ✅ | ✅ | Crear, aprobar o rechazar y cancelar |
 | Saldos de vacaciones | ✅ | ✅ | Mi saldo con desglose; los administradores consultan y ajustan el saldo de cualquier empleado |
-| Documentos de empleados | ✅ | ✅ | Almacenamiento local |
+| Documentos de empleados (expedientes) | ✅ | ✅ | Almacenamiento local; solo PDF, JPG, PNG y DOCX verificados por su firma real |
 | Planilla: configuración | 🟡 | ❌ | Solo lectura (ver abajo) |
 | Planilla: operaciones | ✅ | ✅ | Horas extra, incapacidades y horarios en `/payroll/operations`; asistencia solo por API |
 | Planilla: cálculo mensual y aguinaldo | ✅ | ✅ | Crear, calcular, recalcular y cerrar; desglose y boleta imprimible por empleado |
@@ -103,7 +103,13 @@ Pendiente de planilla:
    - [x] Pantallas de horas extra, incapacidades y horarios (26 nov, probadas con la planilla de diciembre 2026)
    - [x] Boleta de pago imprimible por empleado (26 nov: `/payroll/runs/:id/employees/:employeeId/payslip`, "Imprimir o guardar PDF" con estilos de impresión, aportes patronales opcionales y aviso de borrador si la planilla no está cerrada)
 4. **Administración de usuarios**: listar, crear, asignar roles y desactivar
-5. **Opcionales**: formularios, chat y dashboard con métricas reales
+5. **Expedientes (documentos de empleados)**
+   - [x] Seguridad de archivos (29 nov): lista blanca PDF/JPG/PNG/DOCX, verificación de la firma real del archivo antes de guardarlo (`DocumentFileInspector`), tipo detectado en vez del declarado, 415 `unsupported_file_type`, `X-Content-Type-Options: nosniff` en toda la API, documentos viejos con tipos no permitidos se sirven como binario
+   - [ ] Vencimientos: indicador de vencido / por vencer, filtro y resumen (la fecha ya se guarda)
+   - [ ] Documentos requeridos por expediente y vista de expedientes incompletos
+   - [ ] Nombres de tipos de documento en español (hoy están en inglés en los seeds)
+   - [ ] Reemplazar el archivo de un documento (versiones)
+6. **Opcionales**: formularios, chat y dashboard con métricas reales
 
 ## Historial (ramas y PRs)
 
