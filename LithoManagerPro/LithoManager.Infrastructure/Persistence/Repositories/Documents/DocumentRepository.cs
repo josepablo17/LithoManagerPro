@@ -22,6 +22,9 @@ public sealed class DocumentRepository
     private const string GetEmployeeDocumentsProcedure =
         "Documents.GetEmployeeDocuments";
 
+    private const string GetEmployeeRecordCompletenessProcedure =
+        "Documents.GetEmployeeRecordCompleteness";
+
     private const string GetEmployeeDocumentByIdProcedure =
         "Documents.GetEmployeeDocumentById";
 
@@ -128,6 +131,7 @@ public sealed class DocumentRepository
             DateTime? createdFromUtc,
             DateTime? createdToUtc,
             string? searchTerm,
+            string? expirationStatus,
             CancellationToken cancellationToken)
     {
         ValidateActorUserId(actorUserId);
@@ -144,7 +148,8 @@ public sealed class DocumentRepository
             IsVisibleToEmployee = isVisibleToEmployee,
             CreatedFromUtc = createdFromUtc,
             CreatedToUtc = createdToUtc,
-            SearchTerm = NormalizeOptionalString(searchTerm)
+            SearchTerm = NormalizeOptionalString(searchTerm),
+            ExpirationStatus = expirationStatus
         };
 
         CommandDefinition command = CreateCommand(
@@ -163,6 +168,35 @@ public sealed class DocumentRepository
         return documents
             .Select(NormalizeDates)
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<EmployeeRecordCompletenessData>>
+        GetEmployeeRecordCompletenessAsync(
+            int actorUserId,
+            int? departmentId,
+            bool onlyIncomplete,
+            string? searchTerm,
+            CancellationToken cancellationToken)
+    {
+        ValidateActorUserId(actorUserId);
+
+        CommandDefinition command = CreateCommand(
+            GetEmployeeRecordCompletenessProcedure,
+            new
+            {
+                ActorUserId = actorUserId,
+                DepartmentId = departmentId,
+                OnlyIncomplete = onlyIncomplete,
+                SearchTerm = NormalizeOptionalString(searchTerm)
+            },
+            cancellationToken);
+
+        await using var connection =
+            _connectionFactory.CreateConnection();
+
+        return await QueryAsync<EmployeeRecordCompletenessData>(
+            connection,
+            command);
     }
 
     public async Task<EmployeeDocumentData?>
@@ -933,7 +967,7 @@ public sealed class DocumentRepository
 
             55001 or 55101 or 55102
                 or 55201 or 55202 or 55203
-                or 55204 or 55205
+                or 55204 or 55205 or 55213
                 or 55301 or 55302
                 or 55401 or 55402
                 or 55501 or 55502 or 55503
@@ -947,7 +981,8 @@ public sealed class DocumentRepository
                 or 55607 or 55608 or 55609
                 or 55618
                 or 55701 or 55702 or 55703
-                or 55704 =>
+                or 55704
+                or 55801 or 55802 =>
                     DocumentErrorCode.InvalidRequest,
 
             55002 or 55003 or 55004
@@ -967,7 +1002,8 @@ public sealed class DocumentRepository
                 or 55610 or 55611 or 55612
                 or 55613 or 55614 or 55615
                 or 55705 or 55706 or 55707
-                or 55708 or 55709 or 55710 =>
+                or 55708 or 55709 or 55710
+                or 55803 or 55804 or 55805 =>
                     DocumentErrorCode.AccessNotAvailable,
 
             55109 or 55524 =>

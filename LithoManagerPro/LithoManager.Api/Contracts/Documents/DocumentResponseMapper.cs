@@ -20,6 +20,8 @@ internal static class DocumentResponseMapper
                 documentType.Description,
             DefaultIsVisibleToEmployee:
                 documentType.DefaultIsVisibleToEmployee,
+            IsRequired:
+                documentType.IsRequired,
             IsActive:
                 documentType.IsActive,
             CreatedAtUtc:

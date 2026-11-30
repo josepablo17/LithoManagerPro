@@ -1,6 +1,6 @@
 .summaryBar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--spacing-md);
 }
 
@@ -289,5 +289,113 @@
 
   .modalOverlay {
     padding: var(--spacing-md);
+  }
+}
+
+.summaryButton {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.summaryButton:hover {
+  border-color: var(--color-border-hover);
+}
+
+.summary_danger strong {
+  color: var(--color-danger);
+}
+
+.summary_warning strong {
+  color: var(--color-warning);
+}
+
+.summarySelected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.expirationCell {
+  display: grid;
+  gap: var(--spacing-xs);
+  justify-items: start;
+  font-size: 13px;
+}
+
+@media (900px <= width < 1280px) {
+  .summaryBar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tabs {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px;
+  background: var(--color-neutral-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.tab,
+.tabActive {
+  min-height: 36px;
+  padding: 0 var(--spacing-lg);
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabActive {
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.recordsSummaryBar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.complianceCell {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-xs);
+}
+
+.complianceCell span {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.pendingList {
+  min-width: 300px;
+  display: grid;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pendingList li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--spacing-sm);
+}
+
+.pendingList li > span:first-child {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+@media (width < 900px) {
+  .recordsSummaryBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

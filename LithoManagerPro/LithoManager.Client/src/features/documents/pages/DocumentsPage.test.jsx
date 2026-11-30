@@ -17,6 +17,7 @@ vi.mock('../services/documentService.js', () => ({
   getDocumentEmployeeOptions: vi.fn(),
   getDocumentTypes: vi.fn(),
   getEmployeeDocuments: vi.fn(),
+  getEmployeeRecordCompleteness: vi.fn(),
   setEmployeeDocumentStatus: vi.fn(),
   updateEmployeeDocument: vi.fn(),
 }))

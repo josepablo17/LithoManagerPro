@@ -362,6 +362,7 @@ public sealed class DocumentsController : ControllerBase
             [FromQuery] DateTime? createdFromUtc,
             [FromQuery] DateTime? createdToUtc,
             [FromQuery] string? searchTerm,
+            [FromQuery] string? expirationStatus,
             CancellationToken cancellationToken)
     {
         Guid correlationId =
@@ -394,7 +395,9 @@ public sealed class DocumentsController : ControllerBase
                     CreatedToUtc:
                         createdToUtc,
                     SearchTerm:
-                        searchTerm),
+                        searchTerm,
+                    ExpirationStatus:
+                        expirationStatus),
                 cancellationToken);
 
         if (!result.IsSuccessful)

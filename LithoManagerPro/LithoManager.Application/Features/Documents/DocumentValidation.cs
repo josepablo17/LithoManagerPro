@@ -59,6 +59,30 @@ internal static class DocumentValidation
             && requestContext.CorrelationId != Guid.Empty;
     }
 
+    /// <summary>
+    /// Expiration filters for the document list. Returns the canonical
+    /// value, or null for no filter or an unknown value.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ExpirationStatuses =
+    [
+        "Expired",
+        "ExpiringSoon",
+        "Valid",
+        "NoExpiration",
+    ];
+
+    public static string? NormalizeExpirationStatus(
+        string? expirationStatus)
+    {
+        string? trimmed = Normalize(expirationStatus);
+
+        return ExpirationStatuses.FirstOrDefault(
+            status => string.Equals(
+                status,
+                trimmed,
+                StringComparison.OrdinalIgnoreCase));
+    }
+
     public static bool IsValidSearchTerm(
         string? searchTerm)
     {

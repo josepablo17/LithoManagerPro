@@ -9,6 +9,12 @@ CREATE TABLE [Documents].[DocumentTypes]
         CONSTRAINT [DfDocumentTypesDefaultIsVisibleToEmployee]
         DEFAULT (0),
 
+    -- Every active employee's record must contain a valid (active, not
+    -- expired) document of each required type to be complete.
+    [IsRequired] bit NOT NULL
+        CONSTRAINT [DfDocumentTypesIsRequired]
+        DEFAULT (0),
+
     [IsActive] bit NOT NULL
         CONSTRAINT [DfDocumentTypesIsActive]
         DEFAULT (1),

@@ -1,12 +1,16 @@
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
+-- Document types of an employee record. IsRequired marks the documents
+-- every active employee must have (active and not expired) for the record
+-- to be complete. Codes are stable identifiers; names are shown in the UI.
 DECLARE @DocumentTypes TABLE
 (
     DocumentTypeCode nvarchar(50) NOT NULL PRIMARY KEY,
     Name nvarchar(100) NOT NULL,
     Description nvarchar(250) NULL,
     DefaultIsVisibleToEmployee bit NOT NULL,
+    IsRequired bit NOT NULL,
     IsActive bit NOT NULL
 );
 
@@ -16,34 +20,63 @@ INSERT INTO @DocumentTypes
     Name,
     Description,
     DefaultIsVisibleToEmployee,
+    IsRequired,
     IsActive
 )
 VALUES
 (
-    N'EmploymentContract',
-    N'Employment Contract',
-    N'Employee employment contract.',
+    N'IdentificationCopy',
+    N'Copia del documento de identidad',
+    N'Copia de la cédula, DIMEX o pasaporte del colaborador.',
+    1,
     1,
     1
 ),
 (
-    N'InsuranceDocument',
-    N'Insurance Document',
-    N'Employee insurance or policy documentation.',
+    N'EmploymentContract',
+    N'Contrato laboral',
+    N'Contrato de trabajo firmado por el colaborador.',
+    1,
     1,
     1
 ),
 (
     N'PersonalDataDocument',
-    N'Personal Data Document',
-    N'Document containing employee personal information.',
+    N'Ficha de datos personales',
+    N'Datos personales, de contacto y de emergencia del colaborador.',
+    1,
     1,
     1
 ),
 (
+    N'CriminalRecordCertificate',
+    N'Hoja de delincuencia',
+    N'Certificado de antecedentes penales.',
+    0,
+    0,
+    1
+),
+(
+    N'AcademicDegree',
+    N'Título académico',
+    N'Títulos o certificaciones académicas.',
+    1,
+    0,
+    1
+),
+(
+    N'InsuranceDocument',
+    N'Póliza o seguro',
+    N'Documentación de pólizas o seguros del colaborador.',
+    1,
+    0,
+    1
+),
+(
     N'Other',
-    N'Other',
-    N'Additional employee document.',
+    N'Otro',
+    N'Documento adicional del colaborador.',
+    0,
     0,
     1
 );
@@ -54,6 +87,7 @@ SET
     TargetDocumentType.Description = SourceDocumentType.Description,
     TargetDocumentType.DefaultIsVisibleToEmployee =
         SourceDocumentType.DefaultIsVisibleToEmployee,
+    TargetDocumentType.IsRequired = SourceDocumentType.IsRequired,
     TargetDocumentType.IsActive = SourceDocumentType.IsActive,
     TargetDocumentType.UpdatedAtUtc = SYSUTCDATETIME()
 FROM Documents.DocumentTypes AS TargetDocumentType
@@ -66,6 +100,7 @@ WHERE
         ISNULL(SourceDocumentType.Description, N'')
     OR TargetDocumentType.DefaultIsVisibleToEmployee <>
         SourceDocumentType.DefaultIsVisibleToEmployee
+    OR TargetDocumentType.IsRequired <> SourceDocumentType.IsRequired
     OR TargetDocumentType.IsActive <> SourceDocumentType.IsActive;
 
 INSERT INTO Documents.DocumentTypes
@@ -74,6 +109,7 @@ INSERT INTO Documents.DocumentTypes
     Name,
     Description,
     DefaultIsVisibleToEmployee,
+    IsRequired,
     IsActive
 )
 SELECT
@@ -81,6 +117,7 @@ SELECT
     SourceDocumentType.Name,
     SourceDocumentType.Description,
     SourceDocumentType.DefaultIsVisibleToEmployee,
+    SourceDocumentType.IsRequired,
     SourceDocumentType.IsActive
 FROM @DocumentTypes AS SourceDocumentType
 WHERE NOT EXISTS

@@ -105,9 +105,9 @@ Pendiente de planilla:
 4. **Administración de usuarios**: listar, crear, asignar roles y desactivar
 5. **Expedientes (documentos de empleados)**
    - [x] Seguridad de archivos (29 nov): lista blanca PDF/JPG/PNG/DOCX, verificación de la firma real del archivo antes de guardarlo (`DocumentFileInspector`), tipo detectado en vez del declarado, 415 `unsupported_file_type`, `X-Content-Type-Options: nosniff` en toda la API, documentos viejos con tipos no permitidos se sirven como binario
-   - [ ] Vencimientos: indicador de vencido / por vencer, filtro y resumen (la fecha ya se guarda)
-   - [ ] Documentos requeridos por expediente y vista de expedientes incompletos
-   - [ ] Nombres de tipos de documento en español (hoy están en inglés en los seeds)
+   - [x] Vencimientos (29 nov): columna "Vencimiento" con etiqueta Vencido / Vence en N días / Vigente, tarjetas "Vencidos" y "Vencen en 30 días" que filtran la lista, filtro `expirationStatus` en `Documents.GetEmployeeDocuments`; "hoy" se calcula en hora de Costa Rica
+   - [x] Documentos requeridos (29 nov): columna `IsRequired` en `DocumentTypes` (contrato, copia de cédula y ficha de datos personales), procedimiento `Documents.GetEmployeeRecordCompleteness`, pestaña "Expedientes" con faltantes, vencidos y por vencer por empleado, y botón "Cargar faltante" que abre el formulario con el empleado y el tipo listos
+   - [x] Tipos de documento en español y tres nuevos: hoja de delincuencia, título académico y póliza o seguro
    - [ ] Reemplazar el archivo de un documento (versiones)
 6. **Opcionales**: formularios, chat y dashboard con métricas reales
 

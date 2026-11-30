@@ -1,3 +1,4 @@
+using LithoManager.Application.Features.Documents;
 using LithoManager.Application.Abstractions.Security;
 using LithoManager.Application.Features.Authentication;
 using LithoManager.Application.Features.Authentication
@@ -362,6 +363,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<
             IGetEmployeeDocumentsService,
             GetEmployeeDocumentsService>();
+
+        services.AddScoped<
+            IGetEmployeeRecordCompletenessService,
+            GetEmployeeRecordCompletenessService>();
 
         services.AddScoped<
             IGetEmployeeDocumentByIdService,

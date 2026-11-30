@@ -6,6 +6,7 @@ public sealed record DocumentTypeInfo(
     string Name,
     string? Description,
     bool DefaultIsVisibleToEmployee,
+    bool IsRequired,
     bool IsActive,
     DateTime CreatedAtUtc,
     int? CreatedByUserId,

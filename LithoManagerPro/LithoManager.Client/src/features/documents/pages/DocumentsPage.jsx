@@ -32,6 +32,14 @@ import {
   updateEmployeeDocument,
 } from '../services/documentService.js'
 import documentStyles from './DocumentsPage.module.css'
+import { EmployeeRecordsPanel } from '../components/EmployeeRecordsPanel.jsx'
+import {
+  expirationFilters,
+  getExpirationLabel,
+  getExpirationState,
+  getExpirationVariant,
+  todayInCostaRica,
+} from '../documentExpiration.js'
 
 // Same allow-list and size limit as the API (DocumentFileInspector and
 // DocumentStorageOptions).
@@ -91,6 +99,7 @@ export function DocumentsPage() {
   const [documentTypeFilter, setDocumentTypeFilter] =
     useState('')
   const [statusFilter, setStatusFilter] = useState('active')
+  const [expirationFilter, setExpirationFilter] = useState('')
   const [visibilityFilter, setVisibilityFilter] =
     useState('all')
   const [createdFrom, setCreatedFrom] = useState('')
@@ -109,6 +118,8 @@ export function DocumentsPage() {
   const [statusTarget, setStatusTarget] = useState(null)
   const [statusActionId, setStatusActionId] = useState(null)
   const [downloadActionId, setDownloadActionId] = useState(null)
+  const [activeView, setActiveView] = useState('documents')
+  const [recordsRefreshKey, setRecordsRefreshKey] = useState(0)
 
   const canAdministerDocuments =
     administrationRoles.has(user?.roleCode)
@@ -205,6 +216,9 @@ export function DocumentsPage() {
           ? createdTo
           : null,
         searchTerm: debouncedSearchTerm,
+        expirationStatus: canAdministerDocuments
+          ? expirationFilter || null
+          : null,
         signal,
       })
 
@@ -228,6 +242,7 @@ export function DocumentsPage() {
     debouncedSearchTerm,
     documentTypeFilter,
     employeeIdFilter,
+    expirationFilter,
     statusFilter,
     visibilityFilter,
   ])
@@ -290,20 +305,35 @@ export function DocumentsPage() {
       (document) => document.isVisibleToEmployee,
     ).length
 
+    // Only active documents count towards expiration alerts.
+    const today = todayInCostaRica()
+    const activeStates = documents
+      .filter((document) => document.isActive)
+      .map((document) => getExpirationState(document.expirationDate, today))
+
     return {
       total: documents.length,
       active,
       internal: documents.length - visible,
+      expired: activeStates.filter((state) => state.status === 'Expired').length,
+      expiringSoon: activeStates.filter((state) => state.status === 'ExpiringSoon').length,
     }
   }, [documents])
 
-  function openCreateModal() {
+  // preset preselects the employee and type, e.g. from "Cargar faltante".
+  function openCreateModal(preset = null) {
     setActionNotice('')
     setModalState({
       mode: 'create',
       document: null,
     })
-    setFormValues(emptyForm)
+    setFormValues(preset
+      ? {
+        ...emptyForm,
+        employeeId: String(preset.employeeId),
+        documentTypeId: String(preset.documentTypeId),
+      }
+      : emptyForm)
     setFormErrors({})
     setSubmitError('')
   }
@@ -414,6 +444,7 @@ export function DocumentsPage() {
 
       setModalState(null)
       setFormValues(emptyForm)
+      setRecordsRefreshKey((key) => key + 1)
       await loadDocuments({
         silent: true,
       })
@@ -499,7 +530,7 @@ export function DocumentsPage() {
           </p>
         </div>
         {canEditDocuments ? (
-          <Button onClick={openCreateModal}>
+          <Button onClick={() => openCreateModal()}>
             <FilePlus2 size={18} aria-hidden="true" />
             Cargar
           </Button>
@@ -507,10 +538,60 @@ export function DocumentsPage() {
       </div>
 
       {canAdministerDocuments ? (
+        <div className={documentStyles.tabs} role="tablist">
+          {[
+            { id: 'documents', label: 'Documentos' },
+            { id: 'records', label: 'Expedientes' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeView === tab.id}
+              className={
+                activeView === tab.id
+                  ? documentStyles.tabActive
+                  : documentStyles.tab
+              }
+              onClick={() => setActiveView(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {canAdministerDocuments && activeView === 'records' ? (
+        <EmployeeRecordsPanel
+          accessToken={accessToken}
+          refreshKey={recordsRefreshKey}
+          onUploadMissing={openCreateModal}
+        />
+      ) : null}
+
+      {activeView === 'documents' && canAdministerDocuments ? (
         <div className={documentStyles.summaryBar}>
           <SummaryItem label="Total" value={summary.total} />
           <SummaryItem label="Activos" value={summary.active} />
           <SummaryItem label="Internos" value={summary.internal} />
+          <SummaryItem
+            label="Vencidos"
+            value={summary.expired}
+            tone={summary.expired > 0 ? 'danger' : null}
+            isSelected={expirationFilter === 'Expired'}
+            onClick={() => setExpirationFilter(
+              expirationFilter === 'Expired' ? '' : 'Expired',
+            )}
+          />
+          <SummaryItem
+            label="Vencen en 30 días"
+            value={summary.expiringSoon}
+            tone={summary.expiringSoon > 0 ? 'warning' : null}
+            isSelected={expirationFilter === 'ExpiringSoon'}
+            onClick={() => setExpirationFilter(
+              expirationFilter === 'ExpiringSoon' ? '' : 'ExpiringSoon',
+            )}
+          />
         </div>
       ) : null}
 
@@ -522,6 +603,8 @@ export function DocumentsPage() {
         <Alert variant="warning">{actionNotice}</Alert>
       ) : null}
 
+      {activeView === 'documents' ? (
+        <>
       <DocumentsToolbar
         canAdministerDocuments={canAdministerDocuments}
         searchTerm={searchTerm}
@@ -529,6 +612,7 @@ export function DocumentsPage() {
         documentTypeFilter={documentTypeFilter}
         statusFilter={statusFilter}
         visibilityFilter={visibilityFilter}
+        expirationFilter={expirationFilter}
         createdFrom={createdFrom}
         createdTo={createdTo}
         documentTypes={documentTypes}
@@ -540,6 +624,7 @@ export function DocumentsPage() {
         onDocumentTypeFilterChange={setDocumentTypeFilter}
         onStatusFilterChange={setStatusFilter}
         onVisibilityFilterChange={setVisibilityFilter}
+        onExpirationFilterChange={setExpirationFilter}
         onCreatedFromChange={setCreatedFrom}
         onCreatedToChange={setCreatedTo}
         onRefresh={() => loadDocuments()}
@@ -556,6 +641,8 @@ export function DocumentsPage() {
         onDownload={handleDownload}
         onStatus={openStatusModal}
       />
+        </>
+      ) : null}
 
       {modalState ? (
         <DocumentModal
@@ -600,6 +687,7 @@ function DocumentsToolbar({
   documentTypeFilter,
   statusFilter,
   visibilityFilter,
+  expirationFilter,
   createdFrom,
   createdTo,
   documentTypes,
@@ -611,6 +699,7 @@ function DocumentsToolbar({
   onDocumentTypeFilterChange,
   onStatusFilterChange,
   onVisibilityFilterChange,
+  onExpirationFilterChange,
   onCreatedFromChange,
   onCreatedToChange,
   onRefresh,
@@ -699,6 +788,20 @@ function DocumentsToolbar({
               <option value="internal">Interno</option>
             </select>
 
+            <select
+              className={styles.select}
+              aria-label="Filtrar por vencimiento"
+              value={expirationFilter}
+              onChange={(event) =>
+                onExpirationFilterChange(event.target.value)}
+            >
+              {expirationFilters.map((filter) => (
+                <option key={filter.value} value={filter.value}>
+                  {filter.label}
+                </option>
+              ))}
+            </select>
+
             <input
               className={documentStyles.dateInput}
               type="date"
@@ -751,6 +854,7 @@ function DocumentsTable({
             <th>Documento</th>
             <th>Empleado</th>
             <th>Tipo</th>
+            <th>Vencimiento</th>
             <th>Visibilidad</th>
             <th>Estado</th>
             <th>Actualizado</th>
@@ -761,7 +865,7 @@ function DocumentsTable({
           {isLoading ? (
             <tr>
               <td
-                colSpan="7"
+                colSpan="8"
                 className={documentStyles.loadingCell}
               >
                 Cargando documentos
@@ -772,7 +876,7 @@ function DocumentsTable({
           {!isLoading && documents.length === 0 ? (
             <tr>
               <td
-                colSpan="7"
+                colSpan="8"
                 className={documentStyles.emptyCell}
               >
                 No hay documentos para mostrar
@@ -802,6 +906,9 @@ function DocumentsTable({
                   </div>
                 </td>
                 <td>{document.documentTypeName}</td>
+                <td>
+                  <ExpirationCell expirationDate={document.expirationDate} />
+                </td>
                 <td>
                   <Badge
                     variant={
@@ -1176,11 +1283,55 @@ function DocumentStatusModal({
   )
 }
 
-function SummaryItem({ label, value }) {
+function SummaryItem({
+  label,
+  value,
+  tone = null,
+  isSelected = false,
+  onClick,
+}) {
+  const className = [
+    documentStyles.summaryItem,
+    tone ? documentStyles[`summary_${tone}`] : null,
+    isSelected ? documentStyles.summarySelected : null,
+  ].filter(Boolean).join(' ')
+
+  if (onClick) {
+    // Clickable cards toggle the matching expiration filter.
+    return (
+      <button
+        type="button"
+        className={`${className} ${documentStyles.summaryButton}`}
+        aria-pressed={isSelected}
+        onClick={onClick}
+      >
+        <span>{label}</span>
+        <strong>{value}</strong>
+      </button>
+    )
+  }
+
   return (
-    <div className={documentStyles.summaryItem}>
+    <div className={className}>
       <span>{label}</span>
       <strong>{value}</strong>
+    </div>
+  )
+}
+
+function ExpirationCell({ expirationDate }) {
+  const state = getExpirationState(expirationDate)
+
+  if (state.status === 'NoExpiration') {
+    return <span className={documentStyles.muted}>Sin vencimiento</span>
+  }
+
+  return (
+    <div className={documentStyles.expirationCell}>
+      <span>{formatDate(expirationDate)}</span>
+      <Badge variant={getExpirationVariant(state.status)}>
+        {getExpirationLabel(state)}
+      </Badge>
     </div>
   )
 }
@@ -1426,6 +1577,14 @@ function formatEmployeeOption(employee) {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+// Calendar date (no time zone shift): "2026-12-15" stays 15 dic 2026.
+function formatDate(value) {
+  return new Intl.DateTimeFormat('es-CR', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`))
 }
 
 function formatDateTime(value) {
