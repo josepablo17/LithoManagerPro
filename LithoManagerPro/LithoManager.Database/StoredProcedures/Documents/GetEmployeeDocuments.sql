@@ -6,10 +6,35 @@ CREATE PROCEDURE [Documents].[GetEmployeeDocuments]
     @IsVisibleToEmployee bit = NULL,
     @CreatedFromUtc datetime2(3) = NULL,
     @CreatedToUtc datetime2(3) = NULL,
-    @SearchTerm nvarchar(4000) = NULL
+    @SearchTerm nvarchar(4000) = NULL,
+    -- Expired, ExpiringSoon (within 30 days), Valid or NoExpiration.
+    @ExpirationStatus nvarchar(20) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- "Today" in Costa Rica, so documents do not expire hours early (UTC).
+    DECLARE @Today date =
+        CONVERT(date, SYSDATETIMEOFFSET() AT TIME ZONE N'Central America Standard Time');
+
+    DECLARE @ExpiringSoonLimit date = DATEADD(DAY, 30, @Today);
+
+    DECLARE @NormalizedExpirationStatus nvarchar(20) =
+        NULLIF(LTRIM(RTRIM(@ExpirationStatus)), N'');
+
+    IF @NormalizedExpirationStatus IS NOT NULL
+       AND @NormalizedExpirationStatus NOT IN
+       (
+           N'Expired',
+           N'ExpiringSoon',
+           N'Valid',
+           N'NoExpiration'
+       )
+    BEGIN
+        THROW 55213,
+            N'ExpirationStatus must be Expired, ExpiringSoon, Valid or NoExpiration.',
+            1;
+    END;
 
     DECLARE @NormalizedSearchTerm nvarchar(4000) =
         NULLIF(
@@ -231,6 +256,18 @@ BEGIN
             OR E.[FirstName] LIKE N'%' + @NormalizedSearchTerm + N'%'
             OR E.[LastName] LIKE N'%' + @NormalizedSearchTerm + N'%'
             OR DT.[Name] LIKE N'%' + @NormalizedSearchTerm + N'%'
+        )
+        AND
+        (
+            @NormalizedExpirationStatus IS NULL
+            OR (@NormalizedExpirationStatus = N'NoExpiration'
+                AND ED.[ExpirationDate] IS NULL)
+            OR (@NormalizedExpirationStatus = N'Expired'
+                AND ED.[ExpirationDate] < @Today)
+            OR (@NormalizedExpirationStatus = N'ExpiringSoon'
+                AND ED.[ExpirationDate] BETWEEN @Today AND @ExpiringSoonLimit)
+            OR (@NormalizedExpirationStatus = N'Valid'
+                AND ED.[ExpirationDate] > @ExpiringSoonLimit)
         )
     ORDER BY
         ED.[CreatedAtUtc] DESC,

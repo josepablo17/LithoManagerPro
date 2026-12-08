@@ -28,4 +28,7 @@ public static class AuthorizationPolicyNames
 
     public const string PayrollAdministrationMutation =
         "PayrollAdministrationMutation";
+
+    public const string UserAdministration =
+        "UserAdministration";
 }

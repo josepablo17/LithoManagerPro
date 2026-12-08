@@ -164,16 +164,31 @@ public sealed class FakeDocumentRepository
             DateTime? createdFromUtc,
             DateTime? createdToUtc,
             string? searchTerm,
+            string? expirationStatus,
             CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         GetEmployeeDocumentsCallCount++;
         LastSearchTerm = searchTerm;
+        LastExpirationStatus = expirationStatus;
 
         ThrowIfConfigured();
 
         return Task.FromResult(EmployeeDocumentsToReturn);
+    }
+
+    public string? LastExpirationStatus { get; private set; }
+
+    public Task<IReadOnlyList<EmployeeRecordCompletenessData>>
+        GetEmployeeRecordCompletenessAsync(
+            int actorUserId,
+            int? departmentId,
+            bool onlyIncomplete,
+            string? searchTerm,
+            CancellationToken cancellationToken)
+    {
+        return Task.FromResult<IReadOnlyList<EmployeeRecordCompletenessData>>([]);
     }
 
     public Task<EmployeeDocumentData?>

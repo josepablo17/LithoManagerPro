@@ -10,5 +10,6 @@ public enum DocumentErrorCode
     DocumentTypeNotFound = 5,
     EmployeeDocumentNotFound = 6,
     DuplicateStorageKey = 7,
-    ConcurrencyConflict = 8
+    ConcurrencyConflict = 8,
+    UnsupportedFileType = 9
 }

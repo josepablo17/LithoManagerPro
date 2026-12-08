@@ -26,6 +26,10 @@ public sealed class GetEmployeeDocumentsService
             DocumentValidation.NormalizeOptionalText(
                 query.SearchTerm);
 
+        string? expirationStatus =
+            DocumentValidation.NormalizeExpirationStatus(
+                query.ExpirationStatus);
+
         if (!DocumentValidation.IsValidPositiveId(
                 query.ActorUserId)
             || !DocumentValidation.IsValidOptionalPositiveId(
@@ -36,7 +40,9 @@ public sealed class GetEmployeeDocumentsService
                 query.CreatedFromUtc,
                 query.CreatedToUtc)
             || !DocumentValidation.IsValidSearchTerm(
-                searchTerm))
+                searchTerm)
+            || (!string.IsNullOrWhiteSpace(query.ExpirationStatus)
+                && expirationStatus is null))
         {
             return EmployeeDocumentsResult.Failure(
                 DocumentErrorCode.InvalidRequest);
@@ -63,6 +69,8 @@ public sealed class GetEmployeeDocumentsService
                             query.CreatedToUtc,
                         searchTerm:
                             searchTerm,
+                        expirationStatus:
+                            expirationStatus,
                         cancellationToken:
                             cancellationToken);
 

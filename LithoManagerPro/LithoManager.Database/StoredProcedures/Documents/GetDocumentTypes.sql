@@ -97,6 +97,7 @@ BEGIN
         DT.[Name],
         DT.[Description],
         DT.[DefaultIsVisibleToEmployee],
+        DT.[IsRequired],
         DT.[IsActive],
         DT.[CreatedAtUtc],
         DT.[CreatedByUserId],
@@ -110,6 +111,7 @@ BEGIN
             OR DT.[IsActive] = @IsActive
         )
     ORDER BY
+        DT.[IsRequired] DESC,
         DT.[Name],
         DT.[DocumentTypeId];
 END;

@@ -14,6 +14,7 @@ import { PayrollRunsPage } from './features/payroll/pages/PayrollRunsPage.jsx'
 import { PayslipPage } from './features/payroll/pages/PayslipPage.jsx'
 import { ProtectedRoute } from './features/security/components/ProtectedRoute.jsx'
 import { LoginPage } from './features/security/pages/LoginPage.jsx'
+import { UsersPage } from './features/security/pages/UsersPage.jsx'
 import { AppLayout } from './layouts/AppLayout.jsx'
 
 function App() {
@@ -78,12 +79,7 @@ function App() {
         />
         <Route
           path="security/users"
-          element={
-            <PlaceholderPage
-              title="Usuarios"
-              description="Administra cuentas y accesos del sistema."
-            />
-          }
+          element={<UsersPage />}
         />
         <Route path="forbidden" element={<ForbiddenPage />} />
       </Route>

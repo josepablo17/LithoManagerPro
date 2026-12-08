@@ -56,12 +56,17 @@ export function getEmployeeDocuments({
   createdFromUtc,
   createdToUtc,
   searchTerm,
+  expirationStatus,
   signal,
 }) {
   const query = new URLSearchParams()
 
   if (employeeId) {
     query.set('employeeId', String(employeeId))
+  }
+
+  if (expirationStatus) {
+    query.set('expirationStatus', expirationStatus)
   }
 
   if (documentTypeId) {
@@ -215,6 +220,37 @@ export function downloadEmployeeDocument({
       signal,
     },
   )
+}
+
+export function getEmployeeRecordCompleteness({
+  accessToken,
+  departmentId,
+  onlyIncomplete = false,
+  searchTerm,
+  signal,
+}) {
+  const query = new URLSearchParams()
+
+  if (departmentId) {
+    query.set('departmentId', String(departmentId))
+  }
+
+  if (onlyIncomplete) {
+    query.set('onlyIncomplete', 'true')
+  }
+
+  if (searchTerm?.trim()) {
+    query.set('searchTerm', searchTerm.trim())
+  }
+
+  const path = query.size > 0
+    ? `${basePath}/record-completeness?${query.toString()}`
+    : `${basePath}/record-completeness`
+
+  return apiRequest(path, {
+    accessToken,
+    signal,
+  })
 }
 
 function toUtcStart(value) {

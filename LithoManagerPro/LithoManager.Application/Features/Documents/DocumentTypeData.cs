@@ -14,6 +14,8 @@ public sealed class DocumentTypeData
 
     public bool DefaultIsVisibleToEmployee { get; init; }
 
+    public bool IsRequired { get; init; }
+
     public bool IsActive { get; init; }
 
     public DateTime CreatedAtUtc { get; init; }

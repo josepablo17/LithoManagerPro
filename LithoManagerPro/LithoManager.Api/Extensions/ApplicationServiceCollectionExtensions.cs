@@ -1,3 +1,5 @@
+using LithoManager.Application.Features.Documents;
+using LithoManager.Application.Features.Security.UserAdministration;
 using LithoManager.Application.Abstractions.Security;
 using LithoManager.Application.Features.Authentication;
 using LithoManager.Application.Features.Authentication
@@ -174,6 +176,14 @@ public static class ApplicationServiceCollectionExtensions
         services.AddSingleton<
             IPasswordPolicy,
             PasswordPolicy>();
+
+        services.AddSingleton<
+            ITemporaryPasswordGenerator,
+            TemporaryPasswordGenerator>();
+
+        services.AddScoped<
+            IUserAdministrationService,
+            UserAdministrationService>();
 
         services.AddScoped<
             IAuthenticationService,
@@ -362,6 +372,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<
             IGetEmployeeDocumentsService,
             GetEmployeeDocumentsService>();
+
+        services.AddScoped<
+            IGetEmployeeRecordCompletenessService,
+            GetEmployeeRecordCompletenessService>();
 
         services.AddScoped<
             IGetEmployeeDocumentByIdService,

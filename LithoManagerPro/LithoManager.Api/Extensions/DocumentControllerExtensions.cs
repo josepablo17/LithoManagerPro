@@ -7,6 +7,21 @@ namespace LithoManager.Api.Extensions;
 
 public static class DocumentControllerExtensions
 {
+    /// <summary>"PDF, JPG, PNG o Word (DOCX)".</summary>
+    public static readonly string AllowedFileTypesText =
+        FormatAllowedFileTypes();
+
+    private static string FormatAllowedFileTypes()
+    {
+        string[] names = DocumentFileInspector.AllowedTypes
+            .Select(type => type.Name)
+            .ToArray();
+
+        return names.Length == 1
+            ? names[0]
+            : $"{string.Join(", ", names[..^1])} o {names[^1]}";
+    }
+
     public static bool TryPrepareDocumentMutationContext(
         this ControllerBase controller,
         Guid correlationId,
@@ -123,6 +138,14 @@ public static class DocumentControllerExtensions
                 "concurrency_conflict",
                 "El documento fue modificado",
                 "Actualice la información e intente nuevamente."
+            ),
+
+            DocumentErrorCode.UnsupportedFileType =>
+            (
+                StatusCodes.Status415UnsupportedMediaType,
+                "unsupported_file_type",
+                "Tipo de archivo no permitido",
+                $"Solo se aceptan archivos {AllowedFileTypesText}, y su contenido debe corresponder a la extensión."
             ),
 
             _ =>

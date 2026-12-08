@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, vi } from 'vitest'
 import { AuthContext } from '../../security/hooks/authContext.js'
 import { DocumentsPage } from './DocumentsPage.jsx'
 import {
+  createEmployeeDocument,
   getDocumentEmployeeOptions,
   getDocumentTypes,
   getEmployeeDocuments,
@@ -16,6 +17,7 @@ vi.mock('../services/documentService.js', () => ({
   getDocumentEmployeeOptions: vi.fn(),
   getDocumentTypes: vi.fn(),
   getEmployeeDocuments: vi.fn(),
+  getEmployeeRecordCompleteness: vi.fn(),
   setEmployeeDocumentStatus: vi.fn(),
   updateEmployeeDocument: vi.fn(),
 }))
@@ -161,6 +163,69 @@ describe('DocumentsPage', () => {
     expect(getDocumentEmployeeOptions).not.toHaveBeenCalled()
   })
 })
+
+describe('DocumentsPage file validation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+
+    getDocumentTypes.mockResolvedValue(documentTypes)
+    getDocumentEmployeeOptions.mockResolvedValue(employeeOptions)
+    getEmployeeDocuments.mockResolvedValue(documents)
+  })
+
+  it('rejects a file outside the allow-list before calling the API', async () => {
+    // applyAccept: false simulates a user bypassing the picker's filter.
+    const user = userEvent.setup({ applyAccept: false })
+
+    renderPage({ roleCode: 'SuperAdministrator' })
+
+    await fillUploadForm(
+      user,
+      new File(['MZ'], 'nomina.exe', { type: 'application/x-msdownload' }),
+    )
+
+    expect(
+      screen.getByText(/solo se aceptan archivos pdf, jpg, png o word/i),
+    ).toBeInTheDocument()
+    expect(createEmployeeDocument).not.toHaveBeenCalled()
+  })
+
+  it('explains when the server finds the content does not match', async () => {
+    const user = userEvent.setup()
+
+    createEmployeeDocument.mockRejectedValue(
+      Object.assign(new Error('Revisa la información'), {
+        errorCode: 'unsupported_file_type',
+      }),
+    )
+
+    renderPage({ roleCode: 'SuperAdministrator' })
+
+    await fillUploadForm(
+      user,
+      new File(['<html></html>'], 'contrato.pdf', { type: 'application/pdf' }),
+    )
+
+    expect(
+      await screen.findByText(/su contenido no corresponde a la extensión/i),
+    ).toBeInTheDocument()
+    expect(createEmployeeDocument).toHaveBeenCalledTimes(1)
+  })
+})
+
+async function fillUploadForm(user, file) {
+  await user.click(
+    await screen.findByRole('button', { name: /^cargar$/i }),
+  )
+
+  const dialog = screen.getByRole('dialog', { name: /cargar documento/i })
+
+  await user.selectOptions(within(dialog).getByRole('combobox', { name: /^empleado/i }), '7')
+  await user.selectOptions(within(dialog).getByRole('combobox', { name: /^tipo/i }), '1')
+  await user.type(within(dialog).getByRole('textbox', { name: /^título/i }), 'Contrato')
+  await user.upload(within(dialog).getByLabelText(/^archivo/i), file)
+  await user.click(within(dialog).getByRole('button', { name: /guardar/i }))
+}
 
 function renderPage(user) {
   return render(

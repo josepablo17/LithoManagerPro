@@ -9,4 +9,5 @@ public sealed record GetEmployeeDocumentsQuery(
     bool? IsVisibleToEmployee,
     DateTime? CreatedFromUtc,
     DateTime? CreatedToUtc,
-    string? SearchTerm);
+    string? SearchTerm,
+    string? ExpirationStatus = null);

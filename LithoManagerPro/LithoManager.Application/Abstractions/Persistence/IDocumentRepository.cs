@@ -27,6 +27,15 @@ public interface IDocumentRepository
             DateTime? createdFromUtc,
             DateTime? createdToUtc,
             string? searchTerm,
+            string? expirationStatus,
+            CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<EmployeeRecordCompletenessData>>
+        GetEmployeeRecordCompletenessAsync(
+            int actorUserId,
+            int? departmentId,
+            bool onlyIncomplete,
+            string? searchTerm,
             CancellationToken cancellationToken);
 
     Task<EmployeeDocumentData?> GetEmployeeDocumentByIdAsync(

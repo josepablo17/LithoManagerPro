@@ -64,6 +64,41 @@ public sealed class DocumentServiceTests
             repository.CreateEmployeeDocumentCallCount);
     }
 
+    [Theory]
+    [InlineData("text/html")]
+    [InlineData("application/x-msdownload")]
+    [InlineData("application/octet-stream")]
+    public async Task CreateAsync_WhenContentTypeIsNotAllowed_ReturnsInvalidRequest(
+        string contentType)
+    {
+        // Arrange
+        FakeDocumentRepository repository = new();
+
+        CreateEmployeeDocumentService service =
+            new(repository);
+
+        CreateEmployeeDocumentCommand command =
+            CreateValidCreateCommand() with
+            {
+                ContentType = contentType
+            };
+
+        // Act
+        EmployeeDocumentResult result =
+            await service.CreateAsync(
+                command,
+                CancellationToken.None);
+
+        // Assert: the service rejects it even if the API check is bypassed.
+        AssertFailure(
+            result,
+            DocumentErrorCode.InvalidRequest);
+
+        Assert.Equal(
+            0,
+            repository.CreateEmployeeDocumentCallCount);
+    }
+
     [Fact]
     public async Task CreateAsync_WhenRequestIsValid_TrimsTextAndCreatesDocument()
     {
