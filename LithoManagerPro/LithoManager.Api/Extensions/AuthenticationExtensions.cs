@@ -305,6 +305,28 @@ public static class AuthenticationExtensions
                         "HumanResourcesStaff");
                 });
 
+            // Account administration. Which accounts each role may manage
+            // is decided by Security.AuthorizeUserAdministrationActor.
+            options.AddPolicy(
+                AuthorizationPolicyNames
+                    .UserAdministration,
+                policy =>
+                {
+                    policy.AddAuthenticationSchemes(
+                        JwtBearerDefaults
+                            .AuthenticationScheme);
+
+                    policy.RequireAuthenticatedUser();
+
+                    policy.RequireClaim(
+                        TokenUseClaimType,
+                        AccessTokenUse);
+
+                    policy.RequireRole(
+                        "SuperAdministrator",
+                        "HumanResourcesAdministrator");
+                });
+
             options.AddPolicy(
                 AuthorizationPolicyNames
                     .PayrollAdministrationMutation,

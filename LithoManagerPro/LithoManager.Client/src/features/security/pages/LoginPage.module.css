@@ -72,3 +72,20 @@
   display: grid;
   gap: var(--spacing-lg);
 }
+
+.rules {
+  display: grid;
+  gap: var(--spacing-xs);
+  margin: calc(var(--spacing-sm) * -1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.rule {
+  color: var(--color-text-secondary);
+}
+
+.ruleMet {
+  color: var(--color-success);
+}
